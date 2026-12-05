@@ -67,6 +67,14 @@ class RequestValidationTest {
         assertThat(violations(new LoginRequest("ann@example.com", ""))).isNotEmpty();
     }
 
+    @Test
+    void updateProfileAcceptsLimitsAndRejectsLongerValues() {
+        assertThat(violations(new UpdateProfileRequest("x".repeat(100), "y".repeat(150)))).isEmpty();
+        assertThat(violations(new UpdateProfileRequest(null, null))).isEmpty();
+        assertThat(violations(new UpdateProfileRequest("x".repeat(101), null))).hasSize(1);
+        assertThat(violations(new UpdateProfileRequest(null, "y".repeat(151)))).hasSize(1);
+    }
+
     private static <T> Set<ConstraintViolation<T>> violations(T request) {
         return FACTORY.getValidator().validate(request);
     }

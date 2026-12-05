@@ -45,6 +45,15 @@ public final class SeedUsers {
      * @param followingCount seeded following counter
      */
     public record SeedUser(UUID id, String username, String fullName, int followerCount, int followingCount) {
+
+        /**
+         * Returns the seed email, which follows the pattern {@code <username>@example.com}.
+         *
+         * @return the user's email
+         */
+        public String email() {
+            return username + "@example.com";
+        }
     }
 
     /**

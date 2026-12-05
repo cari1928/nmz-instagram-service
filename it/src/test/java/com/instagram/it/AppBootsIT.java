@@ -15,8 +15,6 @@ import org.apache.kafka.clients.admin.AdminClient;
 import org.apache.kafka.clients.admin.AdminClientConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.jdbc.core.JdbcTemplate;
 
 import software.amazon.awssdk.core.sync.ResponseTransformer;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -28,12 +26,6 @@ import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignReques
 class AppBootsIT extends AbstractIT {
 
     private static final List<String> TABLES = List.of("users", "follows", "media", "posts", "outbox_events");
-
-    @Autowired
-    private JdbcTemplate jdbc;
-
-    @Autowired
-    private StringRedisTemplate redis;
 
     @Autowired
     private S3Client s3;
