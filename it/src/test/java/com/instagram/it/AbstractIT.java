@@ -42,9 +42,12 @@ public abstract class AbstractIT {
 
     protected AuthHelper auth;
 
+    protected FollowHelper follows;
+
     @BeforeEach
     void initHelpers() {
         auth = new AuthHelper(client, jwtSecret);
+        follows = new FollowHelper(auth, jdbc);
     }
 
     /** Puts Postgres and Redis back to the seed state so tests stay independent. */

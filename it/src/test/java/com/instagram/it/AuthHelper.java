@@ -51,9 +51,13 @@ public class AuthHelper {
      * @return the access token
      */
     public String loginWith(String email, String password) {
-        String body = post("/v1/auth/login", "{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, password))
-                .expectStatus().isOk().returnResult(String.class).getResponseBody();
-        return JsonPath.read(body, "$.accessToken");
+        var result = post("/v1/auth/login", "{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, password))
+                .returnResult(String.class);
+        if (result.getStatus().value() != 200) {
+            throw new AssertionError("Login as %s failed: %s %s".formatted(email, result.getStatus(),
+                    result.getResponseBody()));
+        }
+        return JsonPath.read(result.getResponseBody(), "$.accessToken");
     }
 
     /**
@@ -75,6 +79,37 @@ public class AuthHelper {
      */
     public ResponseSpec post(String path, String json) {
         return client.post().uri(path).contentType(MediaType.APPLICATION_JSON).body(json).exchange();
+    }
+
+    /**
+     * Sends a JSON {@code POST} with an optional token.
+     *
+     * @param path the request path
+     * @param json the raw request body
+     * @param token the access token, or null for none
+     * @return the response spec
+     */
+    public ResponseSpec post(String path, String json, String token) {
+        var request = client.post().uri(path).contentType(MediaType.APPLICATION_JSON);
+        if (token != null) {
+            request.headers(bearer(token));
+        }
+        return request.body(json).exchange();
+    }
+
+    /**
+     * Sends a {@code DELETE}.
+     *
+     * @param path the request path
+     * @param token the access token, or null for none
+     * @return the response spec
+     */
+    public ResponseSpec delete(String path, String token) {
+        var request = client.delete().uri(path);
+        if (token != null) {
+            request.headers(bearer(token));
+        }
+        return request.exchange();
     }
 
     /**
