@@ -58,4 +58,29 @@ public final class BulkPosts {
                 createdAt);
         return postId;
     }
+
+    /**
+     * Inserts one post (and its media row) with a chosen author, caption, creation time and status.
+     *
+     * @param jdbc the template
+     * @param authorId the author
+     * @param caption the caption
+     * @param createdAt the creation time, which a test also uses as the feed score (epoch milliseconds)
+     * @param status {@code PUBLISHED}, {@code PROCESSING} or {@code DELETED}
+     * @return the new post id
+     */
+    public static UUID insert(JdbcTemplate jdbc, UUID authorId, String caption, java.time.Instant createdAt,
+            String status) {
+        UUID mediaId = UUID.randomUUID();
+        UUID postId = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO media (id, owner_id, s3_key, content_type, size_bytes, status, renditions)
+                VALUES (?, ?, 'originals/seed.jpg', 'image/jpeg', 1, 'READY',
+                        '{"1080": "renditions/seed_1080.jpg"}'::jsonb)""", mediaId, authorId);
+        jdbc.update("""
+                INSERT INTO posts (id, author_id, media_id, caption, status, idempotency_key, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)""", postId, authorId, mediaId, caption, status, UUID.randomUUID(),
+                java.sql.Timestamp.from(createdAt));
+        return postId;
+    }
 }
