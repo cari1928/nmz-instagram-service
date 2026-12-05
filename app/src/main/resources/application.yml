@@ -48,6 +48,9 @@ app:
     concurrency: ${FANOUT_CONCURRENCY:3}
     feed-max-size: ${FEED_MAX_SIZE:800}
     retry-backoff: ${FANOUT_RETRY_BACKOFF:PT1S}
+  cors:
+    # comma-separated; the Vite dev server by default
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
   outbox:
     poll-interval: ${OUTBOX_POLL_INTERVAL:PT0.5S}
     batch-size: ${OUTBOX_BATCH_SIZE:100}
