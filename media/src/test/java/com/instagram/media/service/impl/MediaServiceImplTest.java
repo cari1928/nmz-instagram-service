@@ -161,6 +161,28 @@ class MediaServiceImplTest {
         assertThat(response).isEqualTo(new CompleteUploadResponse(media.getId(), MediaStatus.READY));
     }
 
+    @Test
+    void findExposesOwnerStatusAndRenditionKeys() {
+        Media media = media();
+        media.markReady(Map.of("1080", "renditions/x_1080.jpg"));
+        when(repository.findById(media.getId())).thenReturn(Optional.of(media));
+
+        var info = service.find(media.getId()).orElseThrow();
+
+        assertThat(info.ownerId()).isEqualTo(owner);
+        assertThat(info.status()).isEqualTo(MediaStatus.READY);
+        assertThat(info.renditions()).containsEntry("1080", "renditions/x_1080.jpg");
+        assertThat(service.find(UUID.randomUUID())).isEmpty();
+    }
+
+    @Test
+    void findAllReturnsTheKnownItemsKeyedById() {
+        Media media = media();
+        when(repository.findAllById(java.util.List.of(media.getId()))).thenReturn(java.util.List.of(media));
+
+        assertThat(service.findAll(java.util.List.of(media.getId()))).containsOnlyKeys(media.getId());
+    }
+
     private Media media() {
         UUID id = UUID.randomUUID();
         return new Media(id, owner, "originals/" + id + ".jpg", "image/jpeg", 1234L);

@@ -1,9 +1,12 @@
 package com.instagram.media.service.impl;
 
 import java.time.Duration;
+import java.util.Collection;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
@@ -15,6 +18,7 @@ import com.instagram.media.dao.repository.MediaRepository;
 import com.instagram.media.dto.CompleteUploadResponse;
 import com.instagram.media.dto.CreateUploadRequest;
 import com.instagram.media.dto.CreateUploadResponse;
+import com.instagram.media.dto.MediaInfo;
 import com.instagram.media.service.MediaService;
 import com.instagram.media.service.helpers.ImageRenditionService;
 import com.instagram.media.service.helpers.PresignedUpload;
@@ -74,6 +78,19 @@ public class MediaServiceImpl implements MediaService {
         media.markReady(Map.of("1080", renditionKey));
         repository.save(media);
         return new CompleteUploadResponse(media.getId(), media.getStatus());
+    }
+
+    @Override
+    public Optional<MediaInfo> find(UUID mediaId) {
+        return repository.findById(mediaId)
+                .map(m -> new MediaInfo(m.getId(), m.getOwnerId(), m.getStatus(), m.getRenditions()));
+    }
+
+    @Override
+    public Map<UUID, MediaInfo> findAll(Collection<UUID> mediaIds) {
+        return repository.findAllById(mediaIds).stream()
+                .map(m -> new MediaInfo(m.getId(), m.getOwnerId(), m.getStatus(), m.getRenditions()))
+                .collect(Collectors.toMap(MediaInfo::id, m -> m));
     }
 
     private byte[] renderOrFail(Media media) {

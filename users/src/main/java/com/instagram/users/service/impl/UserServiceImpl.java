@@ -1,5 +1,11 @@
 package com.instagram.users.service.impl;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -9,6 +15,7 @@ import com.instagram.users.dao.entity.FollowId;
 import com.instagram.users.dao.entity.User;
 import com.instagram.users.dao.repository.FollowRepository;
 import com.instagram.users.dao.repository.UserRepository;
+import com.instagram.users.dto.AuthorSummary;
 import com.instagram.users.dto.PublicProfile;
 import com.instagram.users.dto.UpdateProfileRequest;
 import com.instagram.users.dto.UserMeResponse;
@@ -61,6 +68,33 @@ public class UserServiceImpl implements UserService {
         return mapper.toMe(saved);
     }
 
+    @Override
+    public AuthorSummary findAuthor(UUID userId) {
+        return toAuthor(cache.get(userId).orElseGet(() -> loadAndCache(userId)));
+    }
+
+    @Override
+    public Map<UUID, AuthorSummary> findAuthors(Collection<UUID> userIds) {
+        Map<UUID, AuthorSummary> authors = new HashMap<>();
+        List<UUID> misses = new ArrayList<>();
+        for (UUID id : userIds) {
+            Optional<PublicProfile> cached = cache.get(id);
+            if (cached.isPresent()) {
+                authors.put(id, toAuthor(cached.get()));
+            } else {
+                misses.add(id);
+            }
+        }
+        if (!misses.isEmpty()) {
+            for (User user : users.findAllById(misses)) {
+                PublicProfile profile = mapper.toPublic(user);
+                cache.put(profile);
+                authors.put(user.getId(), toAuthor(profile));
+            }
+        }
+        return authors;
+    }
+
     private PublicProfile loadAndCache(UUID userId) {
         PublicProfile profile = mapper.toPublic(find(userId));
         cache.put(profile);
@@ -73,5 +107,9 @@ public class UserServiceImpl implements UserService {
 
     private static String blankToNull(String value) {
         return value.isEmpty() ? null : value;
+    }
+
+    private static AuthorSummary toAuthor(PublicProfile profile) {
+        return new AuthorSummary(profile.id(), profile.username(), profile.avatarUrl());
     }
 }

@@ -65,6 +65,9 @@ public abstract class AbstractIT {
         registry.add("app.s3.access-key", SharedContainers.LOCALSTACK::getAccessKey);
         registry.add("app.s3.secret-key", SharedContainers.LOCALSTACK::getSecretKey);
         registry.add("app.s3.bucket", () -> SharedContainers.BUCKET);
+        // the outbox relay stays on in every IT: poll fast and use small batches so publishing is quick
+        registry.add("app.outbox.poll-interval", () -> "PT0.1S");
+        registry.add("app.outbox.batch-size", () -> "10");
         registry.add("app.s3.public-base-url",
                 () -> SharedContainers.LOCALSTACK.getEndpoint() + "/" + SharedContainers.BUCKET);
     }
