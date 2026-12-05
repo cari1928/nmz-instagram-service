@@ -18,11 +18,26 @@ spring:
       port: ${REDIS_PORT:6379}
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+        # fail fast when Kafka is down: the relay retries on its next run
+        max.block.ms: 5000
+        request.timeout.ms: 3000
+        delivery.timeout.ms: 5000
 
 server:
   port: 8080
 
 app:
+  outbox:
+    poll-interval: ${OUTBOX_POLL_INTERVAL:PT0.5S}
+    batch-size: ${OUTBOX_BATCH_SIZE:100}
+    relay:
+      enabled: ${OUTBOX_RELAY_ENABLED:true}
   security:
     jwt:
       # dev default only; override with JWT_SECRET (min 32 bytes for HS256)

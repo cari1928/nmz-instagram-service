@@ -1,7 +1,10 @@
 package com.instagram.users.service;
 
+import java.util.Collection;
+import java.util.Map;
 import java.util.UUID;
 
+import com.instagram.users.dto.AuthorSummary;
 import com.instagram.users.dto.UpdateProfileRequest;
 import com.instagram.users.dto.UserMeResponse;
 import com.instagram.users.dto.UserProfileResponse;
@@ -34,4 +37,20 @@ public interface UserService {
      * @return the updated private profile
      */
     UserMeResponse updateMe(UUID callerId, UpdateProfileRequest request);
+
+    /**
+     * Reads the short author card used on posts, through the profile cache.
+     *
+     * @param userId the author id
+     * @return id, username and avatar URL (always null in the small version)
+     */
+    AuthorSummary findAuthor(UUID userId);
+
+    /**
+     * Batch version of {@link #findAuthor}: cache first, one database query for the misses.
+     *
+     * @param userIds the author ids
+     * @return the authors found, keyed by id; unknown ids are absent
+     */
+    Map<UUID, AuthorSummary> findAuthors(Collection<UUID> userIds);
 }
