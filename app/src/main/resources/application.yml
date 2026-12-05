@@ -1,0 +1,34 @@
+spring:
+  application:
+    name: instagram-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/instagram}
+    username: ${DB_USER:instagram}
+    password: ${DB_PASSWORD:instagram}
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+
+server:
+  port: 8080
+
+app:
+  s3:
+    endpoint: ${S3_ENDPOINT:http://localhost:4566}
+    region: ${S3_REGION:us-east-1}
+    access-key: ${S3_ACCESS_KEY:test}
+    secret-key: ${S3_SECRET_KEY:test}
+    bucket: ${S3_BUCKET:media}
+    path-style-access: ${S3_PATH_STYLE:true}
+
+management:
+  endpoint:
+    health:
+      show-components: always
