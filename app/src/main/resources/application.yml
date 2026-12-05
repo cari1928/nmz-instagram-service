@@ -30,6 +30,7 @@ app:
     secret-key: ${S3_SECRET_KEY:test}
     bucket: ${S3_BUCKET:media}
     path-style-access: ${S3_PATH_STYLE:true}
+    public-base-url: ${S3_PUBLIC_BASE_URL:http://localhost:4566/media}
 
 management:
   endpoint:
