@@ -3,6 +3,8 @@ package com.instagram.posts.service.impl;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -141,6 +143,30 @@ public class PostServiceImpl implements PostService {
                         .encode()
                 : null;
         return new PostListResponse(items, nextCursor);
+    }
+
+    @Override
+    public Map<UUID, CachedPost> findByIds(Collection<UUID> postIds) {
+        Map<UUID, CachedPost> found = new HashMap<>();
+        List<UUID> misses = new ArrayList<>();
+        for (UUID id : postIds) {
+            cache.get(id).ifPresentOrElse(cached -> found.put(id, cached), () -> misses.add(id));
+        }
+        if (misses.isEmpty()) {
+            return found;
+        }
+        List<Post> loaded = posts.findAllById(misses);
+        Map<UUID, MediaInfo> mediaById = loaded.isEmpty() ? Map.of()
+                : media.findAll(loaded.stream().map(Post::getMediaId).toList());
+        for (Post post : loaded) {
+            MediaInfo info = mediaById.get(post.getMediaId());
+            Map<String, String> renditions = info == null || info.renditions() == null ? Map.of() : info.renditions();
+            CachedPost cached = new CachedPost(post.getAuthorId(), post.getCaption(), post.getStatus(),
+                    post.getCreatedAt(), renditions);
+            cache.put(post.getId(), cached);
+            found.put(post.getId(), cached);
+        }
+        return found;
     }
 
     private UUID parseKey(String idempotencyKey) {

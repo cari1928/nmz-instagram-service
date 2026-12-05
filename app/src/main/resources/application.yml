@@ -41,6 +41,8 @@ server:
   port: 8080
 
 app:
+  feed:
+    max-scan: ${FEED_MAX_SCAN:200}
   fanout:
     group-id: ${FANOUT_GROUP_ID:fanout}
     concurrency: ${FANOUT_CONCURRENCY:3}

@@ -358,6 +358,37 @@ class PostServiceImplTest {
         assertThat(page.items().get(0).author().username()).isEqualTo("ann");
     }
 
+    // ---- findByIds
+
+    @Test
+    void findByIdsUsesTheCacheAndReadsOnlyTheMissesInOneQuery() {
+        Post missed = post(ann, mediaId);
+        UUID cachedId = UUID.randomUUID();
+        UUID unknown = UUID.randomUUID();
+        when(cache.get(cachedId)).thenReturn(Optional.of(cached(ann, PostStatus.PUBLISHED)));
+        when(cache.get(missed.getId())).thenReturn(Optional.empty());
+        when(cache.get(unknown)).thenReturn(Optional.empty());
+        when(posts.findAllById(List.of(missed.getId(), unknown))).thenReturn(List.of(missed));
+        when(media.findAll(List.of(mediaId))).thenReturn(Map.of(mediaId, info(ann, MediaStatus.READY)));
+
+        Map<UUID, CachedPost> found = service.findByIds(List.of(cachedId, missed.getId(), unknown));
+
+        assertThat(found).containsOnlyKeys(cachedId, missed.getId());
+        assertThat(found.get(missed.getId()).renditions()).containsEntry("1080", "renditions/x_1080.jpg");
+        verify(cache).put(any(), any());
+        verify(posts, org.mockito.Mockito.times(1)).findAllById(any());
+    }
+
+    @Test
+    void findByIdsWithOnlyCacheHitsSkipsTheDatabase() {
+        UUID id = UUID.randomUUID();
+        when(cache.get(id)).thenReturn(Optional.of(cached(ann, PostStatus.PUBLISHED)));
+
+        service.findByIds(List.of(id));
+
+        verifyNoInteractions(posts, media);
+    }
+
     // ---- helpers
 
     private static PostRow row(Instant createdAt) {

@@ -76,6 +76,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     /**
+     * Maps {@link ServiceUnavailableException} to 503; the cause is logged.
+     *
+     * @param ex the exception
+     * @param request the current request
+     * @return a problem+json response
+     */
+    @ExceptionHandler(ServiceUnavailableException.class)
+    public ResponseEntity<ProblemDetail> handleServiceUnavailable(ServiceUnavailableException ex, WebRequest request) {
+        LOG.warn("Service unavailable: {}", ex.getMessage(), ex.getCause());
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(), request);
+    }
+
+    /**
      * Maps any unexpected error to 500 without leaking its message; the cause is logged.
      *
      * @param ex the exception

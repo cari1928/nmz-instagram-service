@@ -1,7 +1,10 @@
 package com.instagram.posts.service;
 
+import java.util.Collection;
+import java.util.Map;
 import java.util.UUID;
 
+import com.instagram.posts.dto.CachedPost;
 import com.instagram.posts.dto.CreatePostRequest;
 import com.instagram.posts.dto.CreatePostResult;
 import com.instagram.posts.dto.PostListResponse;
@@ -40,4 +43,13 @@ public interface PostService {
      * @return the page and the cursor of the next one
      */
     PostListResponse listByAuthor(UUID userId, String cursor, Integer limit);
+
+    /**
+     * Reads many posts for hydration: cache-aside through {@code post:{id}}, one query for the misses. Posts of any
+     * status are returned; callers decide what to show.
+     *
+     * @param postIds the post ids
+     * @return the posts found, keyed by id; unknown ids are absent
+     */
+    Map<UUID, CachedPost> findByIds(Collection<UUID> postIds);
 }

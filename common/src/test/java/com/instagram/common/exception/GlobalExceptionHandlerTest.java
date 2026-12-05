@@ -46,6 +46,13 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void serviceUnavailableMapsTo503() {
+        assertProblem(handler.handleServiceUnavailable(
+                new ServiceUnavailableException("Feed unavailable", new IllegalStateException("redis")), request),
+                HttpStatus.SERVICE_UNAVAILABLE, "Feed unavailable");
+    }
+
+    @Test
     void unexpectedErrorMapsTo500WithoutLeakingTheMessage() {
         ResponseEntity<ProblemDetail> response = handler.handleUnexpected(new IllegalStateException("secret"), request);
 
