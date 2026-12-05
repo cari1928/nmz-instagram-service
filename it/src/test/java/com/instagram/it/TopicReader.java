@@ -70,10 +70,11 @@ public class TopicReader implements AutoCloseable {
      * Reads the {@code eventId} header of a record.
      *
      * @param record a record of the topic
-     * @return the outbox row id as text
+     * @return the outbox row id as text, or null for messages that did not come from the relay
      */
     public static String eventId(ConsumerRecord<String, String> record) {
-        return new String(record.headers().lastHeader("eventId").value(), java.nio.charset.StandardCharsets.UTF_8);
+        var header = record.headers().lastHeader("eventId");
+        return header == null ? null : new String(header.value(), java.nio.charset.StandardCharsets.UTF_8);
     }
 
     @Override
