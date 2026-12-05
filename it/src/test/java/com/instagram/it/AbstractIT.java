@@ -38,5 +38,7 @@ public abstract class AbstractIT {
         registry.add("app.s3.access-key", SharedContainers.LOCALSTACK::getAccessKey);
         registry.add("app.s3.secret-key", SharedContainers.LOCALSTACK::getSecretKey);
         registry.add("app.s3.bucket", () -> SharedContainers.BUCKET);
+        registry.add("app.s3.public-base-url",
+                () -> SharedContainers.LOCALSTACK.getEndpoint() + "/" + SharedContainers.BUCKET);
     }
 }

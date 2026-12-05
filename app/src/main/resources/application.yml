@@ -23,6 +23,11 @@ server:
   port: 8080
 
 app:
+  security:
+    jwt:
+      # dev default only; override with JWT_SECRET (min 32 bytes for HS256)
+      secret: ${JWT_SECRET:dev-only-jwt-secret-change-me-0123456789}
+      ttl: PT1H
   s3:
     endpoint: ${S3_ENDPOINT:http://localhost:4566}
     region: ${S3_REGION:us-east-1}
