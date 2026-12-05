@@ -1,7 +1,7 @@
 # Local infra for instagram-service.
 #   start:  docker compose up -d --wait
 #   stop:   docker compose down        (keeps data)
-#   reset:  docker compose down -v     (removes volumes; next up recreates topic and bucket)
+#   reset:  docker compose down -v     (removes volumes; next up recreates topic and bucket, next app start recreates schema + dev seed)
 # Ports: Postgres 5432 (override host port with POSTGRES_PORT if taken) · Redis 6379 · Kafka 9092 · S3 (LocalStack) 4566, credentials test/test
 
 services:

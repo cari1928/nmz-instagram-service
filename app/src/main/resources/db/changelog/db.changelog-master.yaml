@@ -1,0 +1,8 @@
+# Order matters: foreign keys resolve in dependency order (users -> media -> posts).
+databaseChangeLog:
+  - include:
+      file: db/changelog/users/ticket-0-3-init-schema.sql
+  - include:
+      file: db/changelog/media/ticket-0-3-init-schema.sql
+  - include:
+      file: db/changelog/posts/ticket-0-3-init-schema.sql

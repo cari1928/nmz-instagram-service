@@ -9,6 +9,9 @@ spring:
     hibernate:
       ddl-auto: none
     open-in-view: false
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+    contexts: ${LIQUIBASE_CONTEXTS:dev}
   data:
     redis:
       host: ${REDIS_HOST:localhost}
