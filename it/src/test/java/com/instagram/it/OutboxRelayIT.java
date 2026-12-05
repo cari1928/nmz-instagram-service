@@ -24,8 +24,13 @@ class OutboxRelayIT extends AbstractIT {
         return jdbc.queryForObject("SELECT published FROM outbox_events WHERE id = ?", Boolean.class, eventId);
     }
 
+    /** The post id of a record, or null for foreign messages (other tests leave garbage on the topic). */
     private static String postIdOf(ConsumerRecord<String, String> record) {
-        return JsonPath.read(record.value(), "$.postId");
+        try {
+            return JsonPath.read(record.value(), "$.postId");
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     @Test
@@ -54,7 +59,7 @@ class OutboxRelayIT extends AbstractIT {
         String bobsPost = bob.newPost("bob").toString();
 
         try (TopicReader topic = new TopicReader()) {
-            List<ConsumerRecord<String, String>> annsRecords = topic.await(r -> created.contains(postIdOf(r)), 5);
+            List<ConsumerRecord<String, String>> annsRecords = topic.await(r -> postIdOf(r) != null && created.contains(postIdOf(r)), 5);
             assertThat(annsRecords.stream().map(OutboxRelayIT::postIdOf)).containsExactlyElementsOf(created);
             assertThat(annsRecords.stream().map(ConsumerRecord::partition).distinct()).hasSize(1);
         }
@@ -76,7 +81,7 @@ class OutboxRelayIT extends AbstractIT {
         Set<String> mine = ids.stream().map(UUID::toString).collect(Collectors.toSet());
 
         try (TopicReader topic = new TopicReader()) {
-            List<ConsumerRecord<String, String>> records = topic.await(r -> mine.contains(TopicReader.eventId(r)), 25);
+            List<ConsumerRecord<String, String>> records = topic.await(r -> r.headers().lastHeader("eventId") != null && mine.contains(TopicReader.eventId(r)), 25);
 
             assertThat(records.stream().map(TopicReader::eventId)).hasSize(25).doesNotHaveDuplicates()
                     .containsExactlyInAnyOrderElementsOf(mine);

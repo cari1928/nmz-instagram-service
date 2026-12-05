@@ -28,9 +28,11 @@ public class TestDataReset {
     private final StringRedisTemplate redis;
     private final S3Client s3;
     private final String bucket;
+    private final FanoutBarrier barrier;
 
     public TestDataReset(JdbcTemplate jdbc, StringRedisTemplate redis, S3Client s3,
-            @Value("${app.s3.bucket}") String bucket) {
+            @Value("${app.s3.bucket}") String bucket, FanoutBarrier barrier) {
+        this.barrier = barrier;
         this.jdbc = jdbc;
         this.redis = redis;
         this.s3 = s3;
@@ -38,11 +40,13 @@ public class TestDataReset {
     }
 
     /**
-     * Deletes everything that is not seed data, restores the seed users' fields, flushes Redis and
-     * empties the {@code originals/} and {@code renditions/} prefixes of the media bucket.
+     * Waits for the outbox relay and the fan-out consumer to go idle (a fan-out still running would write into
+     * Redis after the flush), then deletes everything that is not seed data, restores the seed users' fields,
+     * flushes Redis and empties the {@code originals/} and {@code renditions/} prefixes of the media bucket.
      */
     @Transactional
     public void reset() {
+        barrier.awaitIdle();
         deleteBucketObjects("originals/");
         deleteBucketObjects("renditions/");
         jdbc.update("DELETE FROM outbox_events");
