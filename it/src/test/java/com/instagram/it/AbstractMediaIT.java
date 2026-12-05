@@ -1,5 +1,7 @@
 package com.instagram.it;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import java.util.UUID;
 
 import org.junit.jupiter.api.AfterEach;
@@ -24,6 +26,9 @@ abstract class AbstractMediaIT extends AbstractIT {
     @AfterEach
     void cleanUp() {
         reset.reset();
+        assertThat(mediaRows()).as("media rows after reset").isZero();
+        assertThat(s3.listObjectsV2(r -> r.bucket(SharedContainers.BUCKET)).contents())
+                .as("bucket objects after reset").isEmpty();
     }
 
     protected MediaFlow flowAs(SeedUser user) {
