@@ -85,6 +85,10 @@ public final class SharedContainers {
                 .build()) {
             s3.createBucket(b -> b.bucket(BUCKET));
             s3.putBucketPolicy(b -> b.bucket(BUCKET).policy(RENDITIONS_POLICY));
+            s3.putBucketCors(b -> b.bucket(BUCKET).corsConfiguration(c -> c.corsRules(r -> r
+                    .allowedOrigins("http://localhost:5173")
+                    .allowedMethods("PUT", "GET")
+                    .allowedHeaders("*"))));
         }
     }
 }

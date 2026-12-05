@@ -23,6 +23,11 @@ server:
   port: 8080
 
 app:
+  security:
+    jwt:
+      # dev default only; override with JWT_SECRET (min 32 bytes for HS256)
+      secret: ${JWT_SECRET:dev-only-jwt-secret-change-me-0123456789}
+      ttl: PT1H
   s3:
     endpoint: ${S3_ENDPOINT:http://localhost:4566}
     region: ${S3_REGION:us-east-1}
@@ -30,6 +35,7 @@ app:
     secret-key: ${S3_SECRET_KEY:test}
     bucket: ${S3_BUCKET:media}
     path-style-access: ${S3_PATH_STYLE:true}
+    public-base-url: ${S3_PUBLIC_BASE_URL:http://localhost:4566/media}
 
 management:
   endpoint:

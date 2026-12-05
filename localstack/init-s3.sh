@@ -16,4 +16,12 @@ awslocal s3api put-bucket-policy --bucket "$BUCKET" --policy '{
     "Resource": "arn:aws:s3:::media/renditions/*"
   }]
 }'
+# The browser (FE dev server) PUTs straight to the pre-signed URL
+awslocal s3api put-bucket-cors --bucket "$BUCKET" --cors-configuration '{
+  "CORSRules": [{
+    "AllowedOrigins": ["http://localhost:5173"],
+    "AllowedMethods": ["PUT", "GET"],
+    "AllowedHeaders": ["*"]
+  }]
+}'
 echo "bucket $BUCKET ready"

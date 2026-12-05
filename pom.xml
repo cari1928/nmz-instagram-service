@@ -33,11 +33,17 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <!-- Not managed by the Spring Boot BOM -->
     <awssdk.version>2.60.0</awssdk.version>
+    <nimbus-jose-jwt.version>10.11</nimbus-jose-jwt.version>
   </properties>
 
   <!-- Internal module versions; other third-party versions come from the Spring Boot BOM -->
   <dependencyManagement>
     <dependencies>
+      <dependency>
+        <groupId>com.nimbusds</groupId>
+        <artifactId>nimbus-jose-jwt</artifactId>
+        <version>${nimbus-jose-jwt.version}</version>
+      </dependency>
       <dependency>
         <groupId>software.amazon.awssdk</groupId>
         <artifactId>bom</artifactId>
@@ -82,6 +88,15 @@
       </dependency>
     </dependencies>
   </dependencyManagement>
+
+  <!-- JUnit 5, Mockito and AssertJ for the unit tests of every module -->
+  <dependencies>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
 
   <build>
     <pluginManagement>
