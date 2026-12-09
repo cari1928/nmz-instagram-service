@@ -39,7 +39,7 @@ common/exception/ForbiddenException              new, 403
 common/exception/GlobalExceptionHandler          add handler -> problem+json
 posts/controller/PostController                  add PATCH /v1/posts/{postId} -> 204
 posts/service/PostService, impl/PostServiceImpl  add updateCaption(callerId, postId, request)
-posts/dao/repository/PostRepository             add the atomic UPDATE (@Modifying query or JdbcClient, follow what 4-1/4-3 use)
+posts/dao/repository/PostWriteRepository        new (JdbcClient, atomic UPDATE; same style as FollowWriteRepository)
 posts/dto/UpdatePostRequest                      record UpdatePostRequest(String caption)
 ```
 Null and length checks live in the service (not bean validation) so the messages match the ones above; bean validation would answer with the generic "Validation failed" body.

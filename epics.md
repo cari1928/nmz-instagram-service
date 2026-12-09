@@ -9,7 +9,7 @@ Status: `TODO` · `IN PROGRESS` · `DONE`. Update here when an epic changes stat
 | [E1](epics/epic1/epic-1.md) | Users | BE | DONE |
 | [E2](epics/epic2/epic-2.md) | Follows | BE | DONE |
 | [E3](epics/epic3/epic-3.md) | Media | BE | DONE |
-| [E4](epics/epic4/epic-4.md) | Posts | BE | IN PROGRESS |
+| [E4](epics/epic4/epic-4.md) | Posts | BE | DONE |
 | [E5](epics/epic5/epic-5.md) | Fan-out | BE | DONE |
 | [E6](epics/epic6/epic-6.md) | Feed | BE | DONE |
 | [E7](epics/epic7/epic-7.md) | FE Foundation | FE | DONE |

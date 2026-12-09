@@ -8,6 +8,7 @@
 - [Phase 2: Create post](#phase-2-create-post)
   - [POST `/v1/posts`](#post-v1posts)
   - [GET `/v1/posts/{postId}`](#get-v1postspostid)
+  - [PATCH `/v1/posts/{postId}`](#patch-v1postspostid)
 - [Phase 3: Fan-out (internal)](#phase-3-fan-out-internal)
   - [GET `/internal/v1/users/{userId}/followers`](#get-internalv1usersuseridfollowerscursorlimit1000)
   - [Kafka event `PostPublished`](#kafka-event-postpublished)
@@ -97,6 +98,26 @@ Response `200`
   "createdAt": "2026-12-05T10:00:00Z"
 }
 ```
+
+### PATCH `/v1/posts/{postId}`
+Changes the caption of your own post. **Caption is the only editable field today** and it is mandatory in the body; more fields may be added later without changing the endpoint.
+
+Request
+```json
+{ "caption": "New text" }
+```
+Response `204`, no body. The client only has to refresh its view to see the change (`GET /v1/posts/{postId}`, the feed and the user's posts all show the new caption).
+
+Rules: `caption` may be an empty string (the post then has no text), max 2200 characters.
+
+| Status | When |
+|--------|------|
+| `400` | `caption` null, missing or not a string (`"caption cannot be null"`), longer than 2200 characters (`"caption must be at most 2200 characters"`), no body or malformed JSON, malformed `postId` |
+| `401` | no or invalid token |
+| `403` | the post is `PUBLISHED` and the caller is not its author |
+| `404` | the post does not exist or is `DELETED`; or it is not `PUBLISHED` and the caller is not its author (same as `GET`, hidden posts are not revealed) |
+
+Concurrent edits are applied one after the other; the last one wins.
 
 ## Phase 3: Fan-out (internal)
 Triggered by Kafka event `PostPublished`, not by a client. Only internal calls:
