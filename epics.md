@@ -9,7 +9,7 @@ Status: `TODO` · `IN PROGRESS` · `DONE`. Update here when an epic changes stat
 | [E1](epics/epic1/epic-1.md) | Users | BE | DONE |
 | [E2](epics/epic2/epic-2.md) | Follows | BE | DONE |
 | [E3](epics/epic3/epic-3.md) | Media | BE | DONE |
-| [E4](epics/epic4/epic-4.md) | Posts | BE | DONE |
+| [E4](epics/epic4/epic-4.md) | Posts | BE | IN PROGRESS |
 | [E5](epics/epic5/epic-5.md) | Fan-out | BE | DONE |
 | [E6](epics/epic6/epic-6.md) | Feed | BE | DONE |
 | [E7](epics/epic7/epic-7.md) | FE Foundation | FE | DONE |
@@ -114,6 +114,7 @@ No delete-user endpoint in scope.
 | ticket-4-2 | Outbox relay | Polls `outbox_events` (`FOR UPDATE SKIP LOCKED`), publishes `PostPublished` to Kafka, marks published | ticket-4-1 |
 | ticket-4-3 | List user's posts | `GET /v1/users/{id}/posts`; `PUBLISHED` only, newest first, keyset pagination, author via cache-aside (helper for profiles and tests) | ticket-4-1 |
 | ticket-4-4 | Posts and outbox ITs | create post, idempotency key, post + outbox row in one trx, relay publishes to Kafka without duplicates, list user's posts and paging | ticket-4-2, ticket-4-3 |
+| ticket-4-5 | PATCH post caption | `PATCH /v1/posts/{id}` (caption only, author only, `204`); atomic UPDATE, evicts `post:{id}` after commit | ticket-4-1, ticket-4-4 |
 
 ## E5 Fan-out
 | ID | Ticket | Delivers | Depends on |

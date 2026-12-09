@@ -13,5 +13,6 @@ Status: `TODO` · `IN PROGRESS` · `DONE`
 | [ticket-4-2](ticket-4-2.md) | Outbox relay | ticket-4-1 | DONE |
 | [ticket-4-3](ticket-4-3.md) | List user's posts | ticket-4-1 | DONE |
 | [ticket-4-4](ticket-4-4.md) | Posts and outbox ITs | ticket-4-2, ticket-4-3 | DONE |
+| [ticket-4-5](ticket-4-5.md) | PATCH post caption | ticket-4-1, ticket-4-4 | TODO |
 
-Epic status: `DONE`. It moves to `IN PROGRESS` with the first ticket started and to `DONE` when all tickets are `DONE`.
+Epic status: `IN PROGRESS`. It moves to `IN PROGRESS` with the first ticket started and to `DONE` when all tickets are `DONE`.
