@@ -29,6 +29,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import com.instagram.common.exception.BadRequestException;
 import com.instagram.common.exception.ConflictException;
+import com.instagram.common.exception.ForbiddenException;
 import com.instagram.common.exception.NotFoundException;
 import com.instagram.common.utilities.PageCursor;
 import com.instagram.media.dao.entity.MediaStatus;
@@ -41,12 +42,14 @@ import com.instagram.posts.dao.entity.PostStatus;
 import com.instagram.posts.dao.repository.OutboxEventRepository;
 import com.instagram.posts.dao.repository.PostQueryRepository;
 import com.instagram.posts.dao.repository.PostRepository;
+import com.instagram.posts.dao.repository.PostWriteRepository;
 import com.instagram.posts.dto.CachedPost;
 import com.instagram.posts.dto.CreatePostRequest;
 import com.instagram.posts.dto.CreatePostResult;
 import com.instagram.posts.dto.PostListResponse;
 import com.instagram.posts.dto.PostResponse;
 import com.instagram.posts.dto.PostRow;
+import com.instagram.posts.dto.UpdatePostRequest;
 import com.instagram.posts.service.helpers.OutboxEventFactory;
 import com.instagram.posts.service.helpers.PostCache;
 import com.instagram.users.dto.AuthorSummary;
@@ -59,6 +62,7 @@ class PostServiceImplTest {
     private final PostRepository posts = mock(PostRepository.class);
     private final PostQueryRepository postQueries = mock(PostQueryRepository.class);
     private final OutboxEventRepository outbox = mock(OutboxEventRepository.class);
+    private final PostWriteRepository writes = mock(PostWriteRepository.class);
     private final PostCache cache = mock(PostCache.class);
     private final MediaService media = mock(MediaService.class);
     private final UserService users = mock(UserService.class);
@@ -76,7 +80,7 @@ class PostServiceImplTest {
             inv.<Consumer<TransactionStatus>>getArgument(0).accept(null);
             return null;
         }).when(tx).executeWithoutResult(any());
-        service = new PostServiceImpl(posts, postQueries, outbox, new OutboxEventFactory(), cache, media,
+        service = new PostServiceImpl(posts, postQueries, writes, outbox, new OutboxEventFactory(), cache, media,
                 new MediaUrlBuilder("http://localhost:4566/media"), users, tx, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
@@ -389,6 +393,111 @@ class PostServiceImplTest {
         verifyNoInteractions(posts, media);
     }
 
+    // ---- updateCaption
+
+    @Test
+    void updateCaptionRejectsNullRequestAndNullCaption() {
+        UUID id = UUID.randomUUID();
+
+        assertThatThrownBy(() -> service.updateCaption(ann, id, null)).isInstanceOf(BadRequestException.class)
+                .hasMessage("caption cannot be null");
+        assertThatThrownBy(() -> service.updateCaption(ann, id, new UpdatePostRequest(null)))
+                .isInstanceOf(BadRequestException.class).hasMessage("caption cannot be null");
+        verifyNoInteractions(posts, writes, cache);
+    }
+
+    @Test
+    void updateCaptionRejectsMoreThan2200CharsAndAcceptsExactly2200() {
+        Post existing = post(ann, mediaId);
+        when(posts.findById(existing.getId())).thenReturn(Optional.of(existing));
+        when(writes.updateCaption(any(), any(), any())).thenReturn(1);
+
+        assertThatThrownBy(() -> service.updateCaption(ann, existing.getId(), new UpdatePostRequest("a".repeat(2201))))
+                .isInstanceOf(BadRequestException.class).hasMessage("caption must be at most 2200 characters");
+        service.updateCaption(ann, existing.getId(), new UpdatePostRequest("a".repeat(2200)));
+
+        verify(writes).updateCaption(existing.getId(), ann, "a".repeat(2200));
+    }
+
+    @Test
+    void updateCaptionAcceptsEmptyAndBlankText() {
+        Post existing = post(ann, mediaId);
+        when(posts.findById(existing.getId())).thenReturn(Optional.of(existing));
+        when(writes.updateCaption(any(), any(), any())).thenReturn(1);
+
+        service.updateCaption(ann, existing.getId(), new UpdatePostRequest(""));
+        service.updateCaption(ann, existing.getId(), new UpdatePostRequest("   "));
+
+        verify(writes).updateCaption(existing.getId(), ann, "");
+        verify(writes).updateCaption(existing.getId(), ann, "   ");
+    }
+
+    @Test
+    void updateCaptionUnknownPostIsNotFound() {
+        UUID id = UUID.randomUUID();
+        when(posts.findById(id)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.updateCaption(ann, id, new UpdatePostRequest("x")))
+                .isInstanceOf(NotFoundException.class);
+        verifyNoInteractions(writes, cache);
+    }
+
+    @Test
+    void updateCaptionDeletedPostIsNotFoundEvenForItsAuthor() {
+        Post deleted = postWithStatus(ann, PostStatus.DELETED);
+        when(posts.findById(deleted.getId())).thenReturn(Optional.of(deleted));
+
+        assertThatThrownBy(() -> service.updateCaption(ann, deleted.getId(), new UpdatePostRequest("x")))
+                .isInstanceOf(NotFoundException.class);
+        verifyNoInteractions(writes, cache);
+    }
+
+    @Test
+    void updateCaptionByAnotherUserOnPublishedPostIsForbidden() {
+        Post existing = post(ann, mediaId);
+        when(posts.findById(existing.getId())).thenReturn(Optional.of(existing));
+
+        assertThatThrownBy(() -> service.updateCaption(bob, existing.getId(), new UpdatePostRequest("x")))
+                .isInstanceOf(ForbiddenException.class);
+        verifyNoInteractions(writes, cache);
+    }
+
+    @Test
+    void updateCaptionByAnotherUserOnHiddenPostIsNotFound() {
+        Post hidden = postWithStatus(ann, PostStatus.PROCESSING);
+        when(posts.findById(hidden.getId())).thenReturn(Optional.of(hidden));
+
+        assertThatThrownBy(() -> service.updateCaption(bob, hidden.getId(), new UpdatePostRequest("x")))
+                .isInstanceOf(NotFoundException.class);
+        verifyNoInteractions(writes, cache);
+    }
+
+    @Test
+    void updateCaptionByAuthorUpdatesThenEvictsInThatOrder() {
+        for (PostStatus status : List.of(PostStatus.PUBLISHED, PostStatus.PROCESSING)) {
+            Post existing = postWithStatus(ann, status);
+            when(posts.findById(existing.getId())).thenReturn(Optional.of(existing));
+            when(writes.updateCaption(existing.getId(), ann, "new")).thenReturn(1);
+
+            service.updateCaption(ann, existing.getId(), new UpdatePostRequest("new"));
+
+            InOrder order = inOrder(writes, cache);
+            order.verify(writes).updateCaption(existing.getId(), ann, "new");
+            order.verify(cache).evict(existing.getId());
+        }
+    }
+
+    @Test
+    void updateCaptionWithZeroRowsUpdatedIsNotFoundAndDoesNotEvict() {
+        Post existing = post(ann, mediaId);
+        when(posts.findById(existing.getId())).thenReturn(Optional.of(existing));
+        when(writes.updateCaption(existing.getId(), ann, "new")).thenReturn(0);
+
+        assertThatThrownBy(() -> service.updateCaption(ann, existing.getId(), new UpdatePostRequest("new")))
+                .isInstanceOf(NotFoundException.class);
+        verify(cache, never()).evict(any());
+    }
+
     // ---- helpers
 
     private static PostRow row(Instant createdAt) {
@@ -409,6 +518,10 @@ class PostServiceImplTest {
 
     private Post post(UUID author, UUID forMedia) {
         return new Post(UUID.randomUUID(), author, forMedia, "hi", PostStatus.PUBLISHED, key, NOW);
+    }
+
+    private Post postWithStatus(UUID author, PostStatus status) {
+        return new Post(UUID.randomUUID(), author, UUID.randomUUID(), "hi", status, UUID.randomUUID(), NOW);
     }
 
     private CachedPost cached(UUID author, PostStatus status) {

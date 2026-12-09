@@ -16,6 +16,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import com.instagram.common.exception.BadRequestException;
 import com.instagram.common.exception.ConflictException;
+import com.instagram.common.exception.ForbiddenException;
 import com.instagram.common.exception.NotFoundException;
 import com.instagram.common.utilities.PageCursor;
 import com.instagram.media.dao.entity.MediaStatus;
@@ -28,6 +29,7 @@ import com.instagram.posts.dao.entity.PostStatus;
 import com.instagram.posts.dao.repository.OutboxEventRepository;
 import com.instagram.posts.dao.repository.PostQueryRepository;
 import com.instagram.posts.dao.repository.PostRepository;
+import com.instagram.posts.dao.repository.PostWriteRepository;
 import com.instagram.posts.dto.CachedPost;
 import com.instagram.posts.dto.CreatePostRequest;
 import com.instagram.posts.dto.CreatePostResponse;
@@ -36,6 +38,7 @@ import com.instagram.posts.dto.PostListItem;
 import com.instagram.posts.dto.PostListResponse;
 import com.instagram.posts.dto.PostResponse;
 import com.instagram.posts.dto.PostRow;
+import com.instagram.posts.dto.UpdatePostRequest;
 import com.instagram.posts.service.PostService;
 import com.instagram.posts.service.helpers.OutboxEventFactory;
 import com.instagram.posts.service.helpers.PostCache;
@@ -51,6 +54,7 @@ public class PostServiceImpl implements PostService {
 
     private final PostRepository posts;
     private final PostQueryRepository postQueries;
+    private final PostWriteRepository writes;
     private final OutboxEventRepository outbox;
     private final OutboxEventFactory events;
     private final PostCache cache;
@@ -60,11 +64,13 @@ public class PostServiceImpl implements PostService {
     private final TransactionTemplate tx;
     private final Clock clock;
 
-    public PostServiceImpl(PostRepository posts, PostQueryRepository postQueries, OutboxEventRepository outbox, OutboxEventFactory events,
+    public PostServiceImpl(PostRepository posts, PostQueryRepository postQueries, PostWriteRepository writes,
+            OutboxEventRepository outbox, OutboxEventFactory events,
             PostCache cache, MediaService media, MediaUrlBuilder urls, UserService users, TransactionTemplate tx,
             Clock clock) {
         this.posts = posts;
         this.postQueries = postQueries;
+        this.writes = writes;
         this.outbox = outbox;
         this.events = events;
         this.cache = cache;
@@ -167,6 +173,29 @@ public class PostServiceImpl implements PostService {
             found.put(post.getId(), cached);
         }
         return found;
+    }
+
+    // Not @Transactional: the single UPDATE commits on its own, so the eviction below always runs after the commit.
+    @Override
+    public void updateCaption(UUID callerId, UUID postId, UpdatePostRequest request) {
+        if (request == null || request.caption() == null) {
+            throw new BadRequestException("caption cannot be null");
+        }
+        if (request.caption().length() > MAX_CAPTION) {
+            throw new BadRequestException("caption must be at most " + MAX_CAPTION + " characters");
+        }
+        Post post = posts.findById(postId).filter(p -> p.getStatus() != PostStatus.DELETED)
+                .orElseThrow(() -> new NotFoundException("Post " + postId + " does not exist"));
+        if (!post.getAuthorId().equals(callerId)) {
+            if (post.getStatus() != PostStatus.PUBLISHED) {
+                throw new NotFoundException("Post " + postId + " does not exist");
+            }
+            throw new ForbiddenException("Only the author can edit post " + postId);
+        }
+        if (writes.updateCaption(postId, callerId, request.caption()) == 0) {
+            throw new NotFoundException("Post " + postId + " does not exist");
+        }
+        cache.evict(postId);
     }
 
     private UUID parseKey(String idempotencyKey) {

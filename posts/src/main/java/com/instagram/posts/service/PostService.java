@@ -9,6 +9,7 @@ import com.instagram.posts.dto.CreatePostRequest;
 import com.instagram.posts.dto.CreatePostResult;
 import com.instagram.posts.dto.PostListResponse;
 import com.instagram.posts.dto.PostResponse;
+import com.instagram.posts.dto.UpdatePostRequest;
 
 /** Creating and reading posts. */
 public interface PostService {
@@ -52,4 +53,18 @@ public interface PostService {
      * @return the posts found, keyed by id; unknown ids are absent
      */
     Map<UUID, CachedPost> findByIds(Collection<UUID> postIds);
+
+    /**
+     * Changes a post's caption. Only the author may edit, and only a non-{@code DELETED} post. The post cache entry is
+     * evicted after the update.
+     *
+     * @param callerId the caller
+     * @param postId the post id
+     * @param request the new caption; null or a null caption is a 400, over 2200 characters is a 400
+     * @throws com.instagram.common.exception.BadRequestException caption null or too long
+     * @throws com.instagram.common.exception.NotFoundException unknown or {@code DELETED} post, or someone else's
+     *         non-{@code PUBLISHED} post
+     * @throws com.instagram.common.exception.ForbiddenException someone else's {@code PUBLISHED} post
+     */
+    void updateCaption(UUID callerId, UUID postId, UpdatePostRequest request);
 }
