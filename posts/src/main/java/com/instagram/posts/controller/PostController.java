@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -19,6 +20,7 @@ import com.instagram.posts.dto.CreatePostResponse;
 import com.instagram.posts.dto.CreatePostResult;
 import com.instagram.posts.dto.PostListResponse;
 import com.instagram.posts.dto.PostResponse;
+import com.instagram.posts.dto.UpdatePostRequest;
 import com.instagram.posts.service.PostService;
 
 import jakarta.validation.Valid;
@@ -59,6 +61,22 @@ public class PostController {
     public ResponseEntity<PostResponse> get(@AuthenticationPrincipal AuthenticatedUser caller,
             @PathVariable UUID postId) {
         return ResponseEntity.ok(postService.get(caller.userId(), postId));
+    }
+
+    /**
+     * Changes a post's caption, the only editable field today. Only the author may do it.
+     *
+     * @param caller the authenticated user
+     * @param postId the post id
+     * @param request the new caption, mandatory; may be an empty string
+     * @return 204 without a body; 400 for a null, missing or too long caption, 403 if the caller is not the author of
+     *         a published post, 404 if the post does not exist or is not visible to the caller
+     */
+    @PatchMapping("/v1/posts/{postId}")
+    public ResponseEntity<Void> updateCaption(@AuthenticationPrincipal AuthenticatedUser caller,
+            @PathVariable UUID postId, @RequestBody(required = false) UpdatePostRequest request) {
+        postService.updateCaption(caller.userId(), postId, request);
+        return ResponseEntity.noContent().build();
     }
 
     /**

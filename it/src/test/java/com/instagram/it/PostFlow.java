@@ -105,6 +105,27 @@ public class PostFlow {
     }
 
     /**
+     * Sends {@code PATCH /v1/posts/{postId}} as this user with a raw body.
+     *
+     * @param postId the post id (a string so malformed ids can be tested)
+     * @param rawJson the request body
+     * @return the response spec
+     */
+    public ResponseSpec updateCaption(String postId, String rawJson) {
+        return auth.patch("/v1/posts/" + postId, rawJson, token);
+    }
+
+    /**
+     * Sends {@code PATCH /v1/posts/{postId}} as this user with no body at all.
+     *
+     * @param postId the post id
+     * @return the response spec
+     */
+    public ResponseSpec updateCaptionWithoutBody(String postId) {
+        return client.patch().uri("/v1/posts/" + postId).headers(h -> h.setBearerAuth(token)).exchange();
+    }
+
+    /**
      * Lists a user's posts.
      *
      * @param userId the author
