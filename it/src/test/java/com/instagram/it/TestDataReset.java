@@ -50,6 +50,7 @@ public class TestDataReset {
         deleteBucketObjects("originals/");
         deleteBucketObjects("renditions/");
         jdbc.update("DELETE FROM outbox_events");
+        jdbc.update("DELETE FROM post_likes");
         jdbc.update("DELETE FROM posts");
         jdbc.update("UPDATE users SET avatar_media_id = NULL");
         jdbc.update("DELETE FROM media");

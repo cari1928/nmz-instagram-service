@@ -8,6 +8,8 @@
 - [Phase 2: Create post](#phase-2-create-post)
   - [POST `/v1/posts`](#post-v1posts)
   - [GET `/v1/posts/{postId}`](#get-v1postspostid)
+  - [POST `/v1/posts/{postId}/like`](#post-v1postspostidlike)
+  - [DELETE `/v1/posts/{postId}/like`](#delete-v1postspostidlike)
 - [Phase 3: Fan-out (internal)](#phase-3-fan-out-internal)
   - [GET `/internal/v1/users/{userId}/followers`](#get-internalv1usersuseridfollowerscursorlimit1000)
   - [Kafka event `PostPublished`](#kafka-event-postpublished)
@@ -97,6 +99,22 @@ Response `200`
   "createdAt": "2026-12-05T10:00:00Z"
 }
 ```
+
+### POST `/v1/posts/{postId}/like`
+Request: `{}` (ignored)
+
+Response `200`
+```json
+{ "liked": true }
+```
+Idempotent: liking a post the caller already likes changes nothing and returns the same response. `404` if the post does not exist or is not `PUBLISHED`; `400` if `postId` is not a UUID.
+
+### DELETE `/v1/posts/{postId}/like`
+Response `200`
+```json
+{ "liked": false }
+```
+Idempotent: unliking a post the caller does not like changes nothing and returns the same response. Same `404` and `400` rules as the like endpoint.
 
 ## Phase 3: Fan-out (internal)
 Triggered by Kafka event `PostPublished`, not by a client. Only internal calls:

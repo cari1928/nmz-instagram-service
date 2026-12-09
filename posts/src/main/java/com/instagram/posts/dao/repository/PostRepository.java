@@ -6,6 +6,7 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.instagram.posts.dao.entity.Post;
+import com.instagram.posts.dao.entity.PostStatus;
 
 public interface PostRepository extends JpaRepository<Post, UUID> {
 
@@ -25,4 +26,13 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
      * @return true if a post uses it
      */
     boolean existsByMediaId(UUID mediaId);
+
+    /**
+     * Tells whether a post exists with the given status.
+     *
+     * @param id the post id
+     * @param status the status to match
+     * @return true if such a post exists
+     */
+    boolean existsByIdAndStatus(UUID id, PostStatus status);
 }

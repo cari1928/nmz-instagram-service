@@ -45,7 +45,14 @@ erDiagram
         varchar caption
         enum status
         uuid idempotency_key UK
+        int like_count
         timestamptz created_at
+    }
+    POST_LIKES {
+        uuid post_id FK, UK
+        uuid user_id FK, UK
+        timestamptz created_at
+        timestamptz deleted_at
     }
     OUTBOX_EVENTS {
         uuid id PK
@@ -63,6 +70,8 @@ erDiagram
     MEDIA ||--o| POSTS : "attached to"
     MEDIA o|--o{ USERS : "avatar of"
     POSTS ||--o{ OUTBOX_EVENTS : "emits"
+    POSTS ||--o{ POST_LIKES : "liked by"
+    USERS ||--o{ POST_LIKES : "likes"
 ```
 
 ## Tables
@@ -113,7 +122,18 @@ PK `(follower_id, followee_id)`; index on `(followee_id, follower_id)` for follo
 | caption | varchar(2200) | |
 | status | enum | `PROCESSING`, `PUBLISHED`, `DELETED` |
 | idempotency_key | uuid | unique per `author_id` |
+| like_count | int | default 0, `CHECK >= 0`; always equals the active rows in `post_likes` |
 | created_at | timestamptz | |
+
+### post_likes
+One row per (post, user). An unlike is a logical delete: `deleted_at` is set, and a later like clears it again, so the row is revived rather than duplicated. Written in the same transaction as the `posts.like_count` change.
+
+| Field | Type | Notes |
+|-------|------|-------|
+| post_id | uuid FK → posts | |
+| user_id | uuid FK → users | unique together with `post_id` (`uq_post_likes`) |
+| created_at | timestamptz | reset when a like is revived |
+| deleted_at | timestamptz | null while the like is active |
 
 ### outbox_events
 Written in the same trx as the post (transactional outbox); a relay publishes to Kafka. `aggregate_id` is the post id (logical reference, no hard FK so the outbox can outlive deleted posts).

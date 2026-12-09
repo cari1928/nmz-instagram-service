@@ -6,3 +6,5 @@ databaseChangeLog:
       file: db/changelog/media/ticket-0-3-init-schema.sql
   - include:
       file: db/changelog/posts/ticket-0-3-init-schema.sql
+  - include:
+      file: db/changelog/posts/post-likes.sql

@@ -29,7 +29,7 @@ Sorted by priority. "Proposed default" is what I'd do if there is no answer, so 
 | 5 | Auth details | Access token only (1 h), no refresh token in the small version, auth inside `users`, JWT filter in `app`. Password rules: see #18 |
 | 6 | Images without a CDN | Public-read bucket for renditions; API returns plain LocalStack S3 URLs (CDN is part of the large-scale plan) |
 | 7 | Upload limits | JPEG/PNG only, 10 MB max, one 1080 px-wide JPEG rendition via the JDK's `ImageIO` |
-| 8 | `likeCount` in feed | Removed from the feed response until likes exist |
+| 8 | `likeCount` in feed | Removed from the feed response until likes exist. Likes now exist (`POST`/`DELETE /v1/posts/{postId}/like`, `posts.like_count`), but `likeCount` and `likedByMe` are still not returned by any read endpoint or the feed |
 | 9 | Delete post | Out of scope for now; `DELETED` status stays in the schema and the feed filter handles it |
 | 10 | Posts by user endpoint; author's own feed | Endpoint included: `GET /v1/users/{id}/posts` as a profile and testing helper (BE ticket-4-3, FE ticket-9-3). Author **sees their own post** in their own feed: fan-out also writes to `feed:{authorId}` |
 | 11 | Kafka details | 1 topic (`post-published`), 3 partitions, message key = `authorId`, 3 retries then log and skip (DLQ deferred) |
