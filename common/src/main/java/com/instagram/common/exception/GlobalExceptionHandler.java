@@ -76,6 +76,18 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     /**
+     * Maps {@link ForbiddenException} to 403.
+     *
+     * @param ex the exception
+     * @param request the current request
+     * @return a problem+json response
+     */
+    @ExceptionHandler(ForbiddenException.class)
+    public ResponseEntity<ProblemDetail> handleForbidden(ForbiddenException ex, WebRequest request) {
+        return problem(HttpStatus.FORBIDDEN, ex.getMessage(), request);
+    }
+
+    /**
      * Maps {@link ServiceUnavailableException} to 503; the cause is logged.
      *
      * @param ex the exception

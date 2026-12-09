@@ -46,6 +46,11 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void forbiddenMapsTo403() {
+        assertProblem(handler.handleForbidden(new ForbiddenException("Nope"), request), HttpStatus.FORBIDDEN, "Nope");
+    }
+
+    @Test
     void serviceUnavailableMapsTo503() {
         assertProblem(handler.handleServiceUnavailable(
                 new ServiceUnavailableException("Feed unavailable", new IllegalStateException("redis")), request),
